@@ -11,7 +11,7 @@ This specification defines a small contract between Au79 and an external wholesa
 
 - supported instruments, units, currencies, and features;
 - executable price snapshots;
-- optional live prices through Server-Sent Events (SSE);
+- live prices through Server-Sent Events (SSE);
 - customer balances;
 - synchronous or asynchronous order execution;
 - order status lookup;
@@ -71,13 +71,22 @@ Balances are absolute account values, not transaction deltas. The signed convent
 
 ## 3. Authentication
 
-Every endpoint except the SSE stream handshake documentation uses:
+`GET /v1/capabilities` MUST be public and MUST NOT require a token. Every other endpoint, including the SSE handshake, uses:
 
 ```http
 Authorization: Bearer <access-token>
 ```
 
 Tokens MUST be sent over HTTPS, MUST NOT appear in URLs, and MUST NOT be written to logs. A provider MUST scope a token to the customer account and MUST reject requests for another account.
+
+Providers MUST support separate price and trading tokens for the same customer account:
+
+| Token   | Authorized endpoints                                                                                |
+| ------- | --------------------------------------------------------------------------------------------------- |
+| Price   | `GET /v1/prices`, `GET /v1/prices/stream`                                                           |
+| Trading | `GET /v1/balances`, `POST /v1/orders`, `GET /v1/orders/{order_id}`, `PUT /v1/webhooks/order-status` |
+
+A price token MUST NOT authorize trading or balance operations. A token presented outside its permitted endpoints MUST receive `403 forbidden`. Invalid or missing credentials MUST receive `401 unauthorized`. Price-only clients need no trading token. Token issuance and rotation are outside this specification; tokens MAY be opaque and no particular token format is required.
 
 ## 4. Capabilities
 
@@ -95,6 +104,8 @@ Returns the provider contract and supported business values. The response MUST i
 - `webhook_support`.
 
 An instrument has a stable `instrument_id`, display name, quantity units, and price currency. `features` declares `orders`, `balances`, `sse`, and `order_status_webhook`.
+
+`features.sse` and `sse_support` MUST both be `true`. SSE is mandatory, not an optional capability.
 
 ## 5. Prices
 
@@ -118,9 +129,9 @@ status
 
 The snapshot MUST include `as_of` and MUST be self-contained. A client MUST replace its local price book with a new complete snapshot after a reconnect or a detected sequence gap.
 
-### 5.1 Optional SSE stream
+### 5.1 SSE stream
 
-If `sse_support` is true, the provider MUST expose:
+Every provider MUST expose:
 
 ```http
 GET /v1/prices/stream

@@ -10,13 +10,12 @@ info:
     identifier: CC-BY-4.0
 servers:
   - url: https://provider.invalid
-security:
-  - bearerAuth: []
 paths:
   /v1/capabilities:
     get:
       operationId: getCapabilities
       summary: Get provider capabilities
+      security: []
       responses:
         "200":
           description: Provider capabilities
@@ -24,12 +23,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Capabilities"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
   /v1/prices:
     get:
       operationId: getPrices
       summary: Get a complete executable price snapshot
+      security:
+        - priceToken: []
       responses:
         "200":
           description: Complete price snapshot
@@ -45,6 +44,9 @@ paths:
     get:
       operationId: streamPrices
       summary: Stream price events with Server-Sent Events
+      description: Mandatory live price stream. Authenticate the handshake with the price token.
+      security:
+        - priceToken: []
       parameters:
         - $ref: "#/components/parameters/LastEventId"
       responses:
@@ -62,14 +64,14 @@ paths:
                 : heartbeat
         "401":
           $ref: "#/components/responses/Unauthorized"
-        "501":
-          $ref: "#/components/responses/ErrorResponse"
         default:
           $ref: "#/components/responses/ErrorResponse"
   /v1/balances:
     get:
       operationId: getBalances
       summary: Get current customer balances
+      security:
+        - tradingToken: []
       responses:
         "200":
           description: Current balances
@@ -85,6 +87,8 @@ paths:
     post:
       operationId: createOrder
       summary: Create an order
+      security:
+        - tradingToken: []
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -114,6 +118,8 @@ paths:
     get:
       operationId: getOrder
       summary: Get order status
+      security:
+        - tradingToken: []
       parameters:
         - $ref: "#/components/parameters/OrderId"
       responses:
@@ -131,6 +137,8 @@ paths:
     put:
       operationId: setOrderStatusWebhook
       summary: Create or replace the order-status webhook subscription
+      security:
+        - tradingToken: []
       requestBody:
         required: true
         content:
@@ -177,9 +185,14 @@ webhooks:
           description: Event accepted
 components:
   securitySchemes:
-    bearerAuth:
+    priceToken:
       type: http
       scheme: bearer
+      description: Account-scoped price token; authorizes price snapshots and SSE only.
+    tradingToken:
+      type: http
+      scheme: bearer
+      description: Separate account-scoped trading token; authorizes balances, orders, order status, and webhook configuration.
   parameters:
     LastEventId:
       name: Last-Event-ID
@@ -277,6 +290,7 @@ components:
           type: boolean
         sse:
           type: boolean
+          const: true
         order_status_webhook:
           type: boolean
     Capabilities:
@@ -321,6 +335,7 @@ components:
             enum: [quantity, total]
         sse_support:
           type: boolean
+          const: true
         webhook_support:
           type: boolean
     PriceQuote:

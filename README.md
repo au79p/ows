@@ -2,7 +2,7 @@
 
 Version 0.1.0 Draft. The machine-readable contract uses OpenAPI 3.2.1.
 
-Au79 Open Wholesaler Specification defines a small HTTP contract for a wholesaler service that provides executable gold prices, customer balances, and order execution. It also defines optional live price delivery and order-status webhooks.
+Au79 Open Wholesaler Specification defines a small HTTP contract for a wholesaler service that provides executable gold prices, live price delivery, customer balances, and order execution. Order-status webhooks are optional.
 
 ## Files
 
@@ -12,7 +12,7 @@ Au79 Open Wholesaler Specification defines a small HTTP contract for a wholesale
 
 ## Scope
 
-Version 0.1 requires HTTPS JSON endpoints for capabilities, price snapshots, balances, orders, and order status. Server-Sent Events (SSE) and order-status webhooks are optional capabilities.
+Version 0.1 requires HTTPS JSON endpoints for capabilities, price snapshots, balances, orders, and order status, plus Server-Sent Events (SSE) for live prices. Order-status webhooks are optional. Capabilities are public; authenticated operations use separate price and trading bearer tokens.
 
 WebSocket and provider-specific protocols are outside this specification. An adapter may translate them to this contract.
 
