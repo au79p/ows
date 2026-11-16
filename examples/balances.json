@@ -21,15 +21,15 @@
       "kind": "money",
       "amount": {
         "value": 250000000,
-        "currency": "ktm"
+        "currency": "KTM"
       },
       "credit_limit": {
         "value": 100000000,
-        "currency": "ktm"
+        "currency": "KTM"
       },
       "available_amount": {
         "value": 350000000,
-        "currency": "ktm"
+        "currency": "KTM"
       }
     }
   ]

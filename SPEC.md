@@ -43,13 +43,13 @@ Money is an object:
 ```json
 {
   "value": 983000000,
-  "currency": "ktm"
+  "currency": "KTM"
 }
 ```
 
 `value` is a signed 64-bit JSON integer. `unit` and `currency` are strings so providers can add supported values without changing the object shape. Supported values MUST be declared by `GET /v1/capabilities`. A client MUST reject an unsupported value clearly; it MUST NOT silently reinterpret it.
 
-`ktm` means one thousand (1 kilo) tomans. One `ktm` equals 10,000 Iranian rials (`IRR`). `ktm` is an Au79 domain currency unit, not an ISO 4217 currency code.
+`IRT` is the Iranian toman currency code; one `IRT` equals ten Iranian rials (`IRR`). `KTM` means one thousand tomans: one `KTM` equals 1,000 `IRT`, or 10,000 `IRR`. `KTM` is an Au79 domain currency unit, not an ISO 4217 currency code.
 
 ### 2.2 Signed trade values
 
@@ -66,8 +66,8 @@ Balances are absolute account values, not transaction deltas. The signed convent
 
 | Market operation             | Customer account effect         |  `quantity` sign |      `total` sign | Common market term |
 | ---------------------------- | ------------------------------- | ---------------: | ----------------: | ------------------ |
-| Receive gold from wholesaler | Gold increases; money decreases | Positive (`+mg`) | Negative (`-ktm`) | Buy / ask          |
-| Give gold to wholesaler      | Gold decreases; money increases | Negative (`-mg`) | Positive (`+ktm`) | Sell / bid         |
+| Receive gold from wholesaler | Gold increases; money decreases | Positive (`+mg`) | Negative (`-KTM`) | Buy / ask          |
+| Give gold to wholesaler      | Gold decreases; money increases | Negative (`-mg`) | Positive (`+KTM`) | Sell / bid         |
 
 ## 3. Authentication
 
@@ -127,7 +127,7 @@ status
 
 `status` is one of `open`, `expired`, or `closed`. An expired or closed quote MUST return `unit_price: null`; sentinel numbers such as `0` or `-1` MUST NOT be used for this purpose.
 
-The snapshot MUST include `as_of` and MUST be self-contained. A client MUST replace its local price book with a new complete snapshot after a reconnect or a detected sequence gap.
+The snapshot MUST include `as_of` and MUST be self-contained. A client MUST replace its local price book when it explicitly retrieves a new complete snapshot.
 
 ### 5.1 SSE stream
 
@@ -148,7 +148,9 @@ The stream MUST:
 - document whether replay is supported;
 - send `price.updated` and `price.expired` events at minimum.
 
-After reconnect, a client MUST obtain a complete snapshot. A client MUST ignore an event whose sequence is not newer than the last applied sequence for that instrument and signed quote direction.
+When a stream connection is established, the provider MUST send the current event for every currently valid supported quote direction before waiting for later changes. These initial events are the stream's complete current state; a client MUST NOT make an immediate `GET /v1/prices` request solely to initialize the stream.
+
+After reconnect, the initial events MUST provide the complete current state again. A client MAY request `GET /v1/prices` for explicit recovery, but MUST ignore an event whose sequence is not newer than the last applied sequence for that instrument and signed quote direction.
 
 SSE carries price updates only. An order MUST still use a quote accepted by the provider's order endpoint.
 
@@ -171,9 +173,9 @@ Returns the current balances for the authenticated customer account:
     },
     {
       "kind": "money",
-      "amount": { "value": 250000000, "currency": "ktm" },
-      "credit_limit": { "value": 100000000, "currency": "ktm" },
-      "available_amount": { "value": 350000000, "currency": "ktm" }
+      "amount": { "value": 250000000, "currency": "KTM" },
+      "credit_limit": { "value": 100000000, "currency": "KTM" },
+      "available_amount": { "value": 350000000, "currency": "KTM" }
     }
   ]
 }
@@ -310,7 +312,7 @@ Error responses use this envelope:
     "current_quote": {
       "instrument_id": "gold-18k",
       "quantity": { "value": 1, "unit": "mg" },
-      "unit_price": { "value": 791000000, "currency": "ktm" },
+      "unit_price": { "value": 791000000, "currency": "KTM" },
       "quote_id": "q_gold_in_20261104_120005",
       "issued_at": "2026-11-04T12:00:05Z",
       "expires_at": "2026-11-04T12:00:15Z",

@@ -11,7 +11,7 @@
     },
     "total": {
       "value": -987654321,
-      "currency": "ktm"
+      "currency": "KTM"
     }
   },
   "balance_after": {
@@ -29,7 +29,7 @@
         "kind": "money",
         "amount": {
           "value": -737654321,
-          "currency": "ktm"
+          "currency": "KTM"
         }
       }
     ]

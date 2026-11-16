@@ -4,7 +4,8 @@ info:
   version: 0.1.0
   description: |
     Minimal HTTP contract for wholesaler capabilities, prices, balances, orders,
-    and optional order-status webhooks.
+    and required live prices through Server-Sent Events (SSE), plus optional
+    order-status webhooks.
   license:
     name: CC BY 4.0
     identifier: CC-BY-4.0
@@ -43,7 +44,7 @@ paths:
   /v1/prices/stream:
     get:
       operationId: streamPrices
-      summary: Stream price events with Server-Sent Events
+      summary: Stream required live price events with Server-Sent Events
       description: Mandatory live price stream. Authenticate the handshake with the price token.
       security:
         - priceToken: []
@@ -251,14 +252,14 @@ components:
       type: object
       additionalProperties: false
       required: [value, currency]
-      description: Signed money amount. `ktm` means one thousand tomans, equal to 10000 IRR.
+      description: Signed money amount. `IRT` is the Iranian toman currency code and equals 10 IRR. `KTM` means one thousand tomans and equals 1,000 IRT or 10,000 IRR.
       properties:
         value:
           $ref: "#/components/schemas/IntegerValue"
         currency:
           type: string
           minLength: 1
-          examples: [ktm]
+          examples: [KTM, IRT, IRR]
     Instrument:
       type: object
       additionalProperties: false

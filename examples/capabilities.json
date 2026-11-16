@@ -5,11 +5,11 @@
       "instrument_id": "gold-18k",
       "name": "18K gold",
       "quantity_units": ["mg"],
-      "price_currency": "ktm"
+      "price_currency": "KTM"
     }
   ],
   "units": ["mg"],
-  "currencies": ["ktm"],
+  "currencies": ["KTM"],
   "features": {
     "orders": true,
     "balances": true,
