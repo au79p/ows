@@ -47,7 +47,7 @@ Money is an object:
 }
 ```
 
-`value` is a signed 64-bit JSON integer. `unit` and `currency` are strings so the object shape remains stable. A provider MUST declare the values it supports in `GET /v1/capabilities`; for this version, the standard weight units are `mg`, `gr`, and `mithqal`, and the standard currencies are `IRR`, `IRT`, and `KTM`. A client MUST reject an unsupported value clearly; it MUST NOT silently reinterpret it.
+`value` is a signed 64-bit JSON integer. `unit` and `currency` are strings so providers can add supported values without changing the object shape. Supported standard values include weight units `mg`, `gr`, and `mithqal`, and currencies `IRR`, `IRT`, and `KTM`; every value a provider uses MUST be declared by `GET /v1/capabilities`. A client MUST reject an unsupported value clearly; it MUST NOT silently reinterpret it.
 
 `IRT` is the Iranian toman currency code; one `IRT` equals ten Iranian rials (`IRR`). `KTM` means one thousand tomans: one `KTM` equals 1,000 `IRT`, or 10,000 `IRR`. `KTM` is an Au79 domain currency unit, not an ISO 4217 currency code.
 

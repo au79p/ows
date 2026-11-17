@@ -247,7 +247,7 @@ components:
         unit:
           type: string
           minLength: 1
-          enum: [mg, gr, mithqal]
+          description: Standard values include mg, gr, and mithqal; providers may declare additional values in capabilities.
           examples: [mg, gr, mithqal]
     Money:
       type: object
@@ -260,7 +260,7 @@ components:
         currency:
           type: string
           minLength: 1
-          enum: [KTM, IRT, IRR]
+          description: Standard values include KTM, IRT, and IRR; providers may declare additional values in capabilities.
           examples: [KTM, IRT, IRR]
     Instrument:
       type: object
@@ -283,11 +283,11 @@ components:
           uniqueItems: true
           items:
             type: string
-            enum: [mg, gr, mithqal]
+            description: Standard values include mg, gr, and mithqal.
         price_currency:
           type: string
           minLength: 1
-          enum: [KTM, IRT, IRR]
+          description: Standard values include KTM, IRT, and IRR.
     Features:
       type: object
       additionalProperties: false
@@ -329,13 +329,13 @@ components:
           uniqueItems: true
           items:
             type: string
-            enum: [mg, gr, mithqal]
+            description: Standard values include mg, gr, and mithqal.
         currencies:
           type: array
           uniqueItems: true
           items:
             type: string
-            enum: [KTM, IRT, IRR]
+            description: Standard values include KTM, IRT, and IRR.
         features:
           $ref: "#/components/schemas/Features"
         order_measurements:
