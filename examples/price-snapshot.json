@@ -2,10 +2,10 @@
   "as_of": "2026-11-04T12:00:00Z",
   "prices": [
     {
-      "instrument_id": "gold-18k",
+      "instrument_id": "gold-705",
       "quantity": {
         "value": 1,
-        "unit": "mg"
+        "unit": "gr"
       },
       "unit_price": {
         "value": 791000000,
@@ -17,10 +17,10 @@
       "status": "open"
     },
     {
-      "instrument_id": "gold-18k",
+      "instrument_id": "gold-705",
       "quantity": {
         "value": -1,
-        "unit": "mg"
+        "unit": "gr"
       },
       "unit_price": {
         "value": 789600000,

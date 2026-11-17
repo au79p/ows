@@ -2,7 +2,7 @@
   "sequence": 42,
   "occurred_at": "2026-11-04T12:00:01Z",
   "quote": {
-    "instrument_id": "gold-18k",
+    "instrument_id": "gold-705",
     "quantity": {
       "value": 1,
       "unit": "mg"

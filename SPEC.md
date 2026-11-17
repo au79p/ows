@@ -47,7 +47,7 @@ Money is an object:
 }
 ```
 
-`value` is a signed 64-bit JSON integer. `unit` and `currency` are strings so providers can add supported values without changing the object shape. Supported values MUST be declared by `GET /v1/capabilities`. A client MUST reject an unsupported value clearly; it MUST NOT silently reinterpret it.
+`value` is a signed 64-bit JSON integer. `unit` and `currency` are strings so the object shape remains stable. A provider MUST declare the values it supports in `GET /v1/capabilities`; for this version, the standard weight units are `mg`, `gr`, and `mithqal`, and the standard currencies are `IRR`, `IRT`, and `KTM`. A client MUST reject an unsupported value clearly; it MUST NOT silently reinterpret it.
 
 `IRT` is the Iranian toman currency code; one `IRT` equals ten Iranian rials (`IRR`). `KTM` means one thousand tomans: one `KTM` equals 1,000 `IRT`, or 10,000 `IRR`. `KTM` is an Au79 domain currency unit, not an ISO 4217 currency code.
 
@@ -103,7 +103,7 @@ Returns the provider contract and supported business values. The response MUST i
 - `sse_support`;
 - `webhook_support`.
 
-An instrument has a stable `instrument_id`, display name, quantity units, and price currency. `features` declares `orders`, `balances`, `sse`, and `order_status_webhook`.
+An instrument has a stable `instrument_id`, display name, fineness (`purity`, an integer from 1 through 1000), quantity units, and price currency. For gold, `purity` is parts per thousand (for example, 705 means 70.5% fineness). `features` declares `orders`, `balances`, `sse`, and `order_status_webhook`.
 
 `features.sse` and `sse_support` MUST both be `true`. SSE is mandatory, not an optional capability.
 
@@ -166,7 +166,7 @@ Returns the current balances for the authenticated customer account:
   "balances": [
     {
       "kind": "gold",
-      "instrument_id": "gold-18k",
+      "instrument_id": "gold-705",
       "amount": { "value": 150000, "unit": "mg" },
       "credit_limit": { "value": 50000, "unit": "mg" },
       "available_amount": { "value": 200000, "unit": "mg" }
@@ -310,7 +310,7 @@ Error responses use this envelope:
   "request_id": "req_123",
   "details": {
     "current_quote": {
-      "instrument_id": "gold-18k",
+      "instrument_id": "gold-705",
       "quantity": { "value": 1, "unit": "mg" },
       "unit_price": { "value": 791000000, "currency": "KTM" },
       "quote_id": "q_gold_in_20261104_120005",

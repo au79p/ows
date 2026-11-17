@@ -19,7 +19,7 @@
     "balances": [
       {
         "kind": "gold",
-        "instrument_id": "gold-18k",
+        "instrument_id": "gold-705",
         "amount": {
           "value": 274997,
           "unit": "mg"

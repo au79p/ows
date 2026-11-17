@@ -2,14 +2,15 @@
   "api_version": "0.1",
   "instruments": [
     {
-      "instrument_id": "gold-18k",
-      "name": "18K gold",
-      "quantity_units": ["mg"],
+      "instrument_id": "gold-705",
+      "name": "Gold 705",
+      "purity": 705,
+      "quantity_units": ["mg", "gr", "mithqal"],
       "price_currency": "KTM"
     }
   ],
-  "units": ["mg"],
-  "currencies": ["KTM"],
+  "units": ["mg", "gr", "mithqal"],
+  "currencies": ["KTM", "IRT", "IRR"],
   "features": {
     "orders": true,
     "balances": true,

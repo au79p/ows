@@ -247,7 +247,8 @@ components:
         unit:
           type: string
           minLength: 1
-          examples: [mg]
+          enum: [mg, gr, mithqal]
+          examples: [mg, gr, mithqal]
     Money:
       type: object
       additionalProperties: false
@@ -259,11 +260,12 @@ components:
         currency:
           type: string
           minLength: 1
+          enum: [KTM, IRT, IRR]
           examples: [KTM, IRT, IRR]
     Instrument:
       type: object
       additionalProperties: false
-      required: [instrument_id, name, quantity_units, price_currency]
+      required: [instrument_id, name, purity, quantity_units, price_currency]
       properties:
         instrument_id:
           type: string
@@ -271,15 +273,21 @@ components:
         name:
           type: string
           minLength: 1
+        purity:
+          type: integer
+          minimum: 1
+          maximum: 1000
         quantity_units:
           type: array
           minItems: 1
           uniqueItems: true
           items:
             type: string
+            enum: [mg, gr, mithqal]
         price_currency:
           type: string
           minLength: 1
+          enum: [KTM, IRT, IRR]
     Features:
       type: object
       additionalProperties: false
@@ -321,11 +329,13 @@ components:
           uniqueItems: true
           items:
             type: string
+            enum: [mg, gr, mithqal]
         currencies:
           type: array
           uniqueItems: true
           items:
             type: string
+            enum: [KTM, IRT, IRR]
         features:
           $ref: "#/components/schemas/Features"
         order_measurements:
