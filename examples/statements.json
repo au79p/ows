@@ -1,0 +1,35 @@
+{
+  "as_of": "2026-11-22T00:00:00Z",
+  "entries": [
+    {
+      "id": "14352",
+      "document_number": "224914",
+      "occurred_at": "2026-11-09T10:28:00Z",
+      "kind": "trade",
+      "side": "buy",
+      "instrument_id": "gold-750",
+      "product": "نقد فردا",
+      "quantity": {
+        "value": 1010,
+        "unit": "mg"
+      },
+      "unit_price": {
+        "value": 108940000,
+        "currency": "IRT"
+      },
+      "total": {
+        "value": -25401000,
+        "currency": "IRT"
+      },
+      "status": "completed",
+      "raw_status": "APPROVED",
+      "description": "خرید طلا"
+    }
+  ],
+  "pagination": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 20,
+    "total": 1
+  }
+}

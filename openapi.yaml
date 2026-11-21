@@ -84,6 +84,44 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         default:
           $ref: "#/components/responses/ErrorResponse"
+  /v1/statements:
+    get:
+      operationId: getStatements
+      summary: Get customer account statements / transactions
+      security:
+        - tradingToken: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Account statement entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatementResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
   /v1/orders:
     post:
       operationId: createOrder
@@ -291,11 +329,13 @@ components:
     Features:
       type: object
       additionalProperties: false
-      required: [orders, balances, sse, order_status_webhook]
+      required: [orders, balances, statements, sse, order_status_webhook]
       properties:
         orders:
           type: boolean
         balances:
+          type: boolean
+        statements:
           type: boolean
         sse:
           type: boolean
@@ -441,6 +481,71 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Balance"
+    StatementEntry:
+      type: object
+      additionalProperties: false
+      required: [id, occurred_at]
+      properties:
+        id:
+          type: string
+        document_number:
+          type: string
+        occurred_at:
+          type: string
+          description: RFC 3339 timestamp or local formatted date.
+        kind:
+          type: string
+          enum: [trade, deposit, withdraw, transfer, other]
+        side:
+          type: string
+          enum: [buy, sell]
+        instrument_id:
+          type: string
+        product:
+          type: string
+        description:
+          type: string
+        quantity:
+          $ref: "#/components/schemas/Quantity"
+        unit_price:
+          $ref: "#/components/schemas/Money"
+        total:
+          $ref: "#/components/schemas/Money"
+        status:
+          type: string
+        raw_status:
+          type: string
+    StatementPagination:
+      type: object
+      additionalProperties: false
+      required: [current_page, per_page, total]
+      properties:
+        current_page:
+          type: integer
+          minimum: 1
+        last_page:
+          type: integer
+          minimum: 1
+        per_page:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+    StatementResponse:
+      type: object
+      additionalProperties: false
+      required: [as_of, entries, pagination]
+      properties:
+        as_of:
+          type: string
+          format: date-time
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatementEntry"
+        pagination:
+          $ref: "#/components/schemas/StatementPagination"
     NonNegativeQuantity:
       allOf:
         - $ref: "#/components/schemas/Quantity"

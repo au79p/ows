@@ -14,6 +14,7 @@
   "features": {
     "orders": true,
     "balances": true,
+    "statements": true,
     "sse": true,
     "order_status_webhook": true
   },

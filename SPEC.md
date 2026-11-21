@@ -13,6 +13,7 @@ This specification defines a small contract between Au79 and an external wholesa
 - executable price snapshots;
 - live prices through Server-Sent Events (SSE);
 - customer balances;
+- customer account statements and turnover;
 - synchronous or asynchronous order execution;
 - order status lookup;
 - optional order-status webhooks.
@@ -81,10 +82,10 @@ Tokens MUST be sent over HTTPS, MUST NOT appear in URLs, and MUST NOT be written
 
 Providers MUST support separate price and trading tokens for the same customer account:
 
-| Token   | Authorized endpoints                                                                                |
-| ------- | --------------------------------------------------------------------------------------------------- |
-| Price   | `GET /v1/prices`, `GET /v1/prices/stream`                                                           |
-| Trading | `GET /v1/balances`, `POST /v1/orders`, `GET /v1/orders/{order_id}`, `PUT /v1/webhooks/order-status` |
+| Token   | Authorized endpoints                                                                                                        |
+| ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Price   | `GET /v1/prices`, `GET /v1/prices/stream`                                                                                   |
+| Trading | `GET /v1/balances`, `GET /v1/statements`, `POST /v1/orders`, `GET /v1/orders/{order_id}`, `PUT /v1/webhooks/order-status` |
 
 A price token MUST NOT authorize trading or balance operations. A token presented outside its permitted endpoints MUST receive `403 forbidden`. Invalid or missing credentials MUST receive `401 unauthorized`. Price-only clients need no trading token. Token issuance and rotation are outside this specification; tokens MAY be opaque and no particular token format is required.
 
@@ -103,7 +104,7 @@ Returns the provider contract and supported business values. The response MUST i
 - `sse_support`;
 - `webhook_support`.
 
-An instrument has a stable `instrument_id`, display name, fineness (`purity`, an integer from 1 through 1000), quantity units, and price currency. For gold, `purity` is parts per thousand (for example, 705 means 70.5% fineness). `features` declares `orders`, `balances`, `sse`, and `order_status_webhook`.
+An instrument has a stable `instrument_id`, display name, fineness (`purity`, an integer from 1 through 1000), quantity units, and price currency. For gold, `purity` is parts per thousand (for example, 705 means 70.5% fineness). `features` declares `orders`, `balances`, `statements`, `sse`, and `order_status_webhook`.
 
 `features.sse` and `sse_support` MUST both be `true`. SSE is mandatory, not an optional capability.
 
@@ -185,7 +186,56 @@ Returns the current balances for the authenticated customer account:
 
 `credit_limit` is the maximum non-negative debt permitted for that balance. `available_amount` is the maximum additional amount that the account may currently decrease, after applying the credit limit, holds, pending orders, and provider rules. Both fields are optional and MUST be non-negative when present. A provider MAY omit either field when it cannot calculate it reliably.
 
-## 7. Orders
+## 7. Statements
+
+### `GET /v1/statements`
+
+Returns account statement entries and transaction history for the authenticated customer account:
+
+```http
+GET /v1/statements?page=1&per_page=20&type=buy_sell
+Authorization: Bearer <trading-token>
+```
+
+Parameters:
+- `page`: optional integer, default `1`.
+- `per_page`: optional integer, default `20`, maximum `100`.
+- `type`: optional provider-specific transaction filter (e.g. `buy_sell`, `deposit`, `withdraw`).
+
+Response:
+
+```json
+{
+  "as_of": "2026-11-22T00:00:00Z",
+  "entries": [
+    {
+      "id": "14352",
+      "document_number": "224914",
+      "occurred_at": "2026-11-09T10:28:00Z",
+      "kind": "trade",
+      "side": "buy",
+      "instrument_id": "gold-750",
+      "product": "نقد فردا",
+      "quantity": { "value": 1010, "unit": "mg" },
+      "unit_price": { "value": 108940000, "currency": "IRT" },
+      "total": { "value": -25401000, "currency": "IRT" },
+      "status": "completed",
+      "raw_status": "APPROVED",
+      "description": "خرید طلا"
+    }
+  ],
+  "pagination": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 20,
+    "total": 1
+  }
+}
+```
+
+Each entry represents an account turnover or trade record. The signed quantity and money values follow Section 2.2 conventions: incoming gold is positive, paid money is negative; outgoing gold is negative, received money is positive.
+
+## 8. Orders
 
 ### `POST /v1/orders`
 
@@ -250,7 +300,7 @@ Returns the current status of an order owned by the authenticated customer. It i
 
 The response MUST include `order_id`, `client_order_id`, `status`, `created_at`, and `updated_at`. `client_order_id` is the original `Idempotency-Key` when no separate client identifier exists.
 
-## 8. Order-status webhook
+## 9. Order-status webhook
 
 The webhook is a separate outbound contract inside this specification. It is optional because `GET /v1/orders/{order_id}` is sufficient for recovery.
 
@@ -297,7 +347,7 @@ The receiver MUST reject signatures outside its allowed clock-skew window and MU
 
 The provider MUST retry non-2xx responses with increasing delays and MUST stop according to its documented retry limit. A successful 2xx response acknowledges receipt; it does not change the order status contract.
 
-## 9. Errors
+## 10. Errors
 
 Error responses use this envelope:
 
