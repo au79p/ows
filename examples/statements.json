@@ -6,7 +6,6 @@
       "document_number": "224914",
       "occurred_at": "2026-11-09T10:28:00Z",
       "kind": "trade",
-      "side": "buy",
       "instrument_id": "gold-750",
       "product": "نقد فردا",
       "quantity": {

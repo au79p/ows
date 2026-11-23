@@ -72,7 +72,7 @@ paths:
       operationId: getBalances
       summary: Get current customer balances
       security:
-        - tradingToken: []
+        - accountToken: []
       responses:
         "200":
           description: Current balances
@@ -89,7 +89,7 @@ paths:
       operationId: getStatements
       summary: Get customer account statements / transactions
       security:
-        - tradingToken: []
+        - accountToken: []
       parameters:
         - name: page
           in: query
@@ -127,7 +127,7 @@ paths:
       operationId: createOrder
       summary: Create an order
       security:
-        - tradingToken: []
+        - orderToken: []
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -158,7 +158,7 @@ paths:
       operationId: getOrder
       summary: Get order status
       security:
-        - tradingToken: []
+        - orderToken: []
       parameters:
         - $ref: "#/components/parameters/OrderId"
       responses:
@@ -177,7 +177,7 @@ paths:
       operationId: setOrderStatusWebhook
       summary: Create or replace the order-status webhook subscription
       security:
-        - tradingToken: []
+        - orderToken: []
       requestBody:
         required: true
         content:
@@ -228,10 +228,14 @@ components:
       type: http
       scheme: bearer
       description: Account-scoped price token; authorizes price snapshots and SSE only.
-    tradingToken:
+    accountToken:
       type: http
       scheme: bearer
-      description: Separate account-scoped trading token; authorizes balances, orders, order status, and webhook configuration.
+      description: Private read-only account token; authorizes balances and statements only.
+    orderToken:
+      type: http
+      scheme: bearer
+      description: Private highly sensitive token for orders, order status, and webhook configuration. Configure only after an account token exists for the connection.
   parameters:
     LastEventId:
       name: Last-Event-ID
@@ -496,9 +500,6 @@ components:
         kind:
           type: string
           enum: [trade, deposit, withdraw, transfer, other]
-        side:
-          type: string
-          enum: [buy, sell]
         instrument_id:
           type: string
         product:

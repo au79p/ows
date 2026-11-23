@@ -80,14 +80,15 @@ Authorization: Bearer <access-token>
 
 Tokens MUST be sent over HTTPS, MUST NOT appear in URLs, and MUST NOT be written to logs. A provider MUST scope a token to the customer account and MUST reject requests for another account.
 
-Providers MUST support separate price and trading tokens for the same customer account:
+Providers MUST support three separate token scopes for the same customer account:
 
-| Token   | Authorized endpoints                                                                                                        |
-| ------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Price   | `GET /v1/prices`, `GET /v1/prices/stream`                                                                                   |
-| Trading | `GET /v1/balances`, `GET /v1/statements`, `POST /v1/orders`, `GET /v1/orders/{order_id}`, `PUT /v1/webhooks/order-status` |
+| Token   | Privacy                                       | Authorized endpoints                                                            |
+| ------- | --------------------------------------------- | ------------------------------------------------------------------------------- |
+| Price   | Shareable; contains no private account access | `GET /v1/prices`, `GET /v1/prices/stream`                                       |
+| Account | Private, read-only                            | `GET /v1/balances`, `GET /v1/statements`                                        |
+| Order   | Private, highly sensitive                     | `POST /v1/orders`, `GET /v1/orders/{order_id}`, `PUT /v1/webhooks/order-status` |
 
-A price token MUST NOT authorize trading or balance operations. A token presented outside its permitted endpoints MUST receive `403 forbidden`. Invalid or missing credentials MUST receive `401 unauthorized`. Price-only clients need no trading token. Token issuance and rotation are outside this specification; tokens MAY be opaque and no particular token format is required.
+A token MUST NOT authorize endpoints belonging to another scope. In particular, a price token MUST NOT expose private account data, and an account token MUST NOT place orders. A token presented outside its permitted endpoints MUST receive `403 forbidden`. Invalid or missing credentials MUST receive `401 unauthorized`. Price tokens are shareable credentials, not unauthenticated requests; account and order tokens MUST remain private. A client MUST NOT configure an order token until an account token has been configured for the same connection. Price-only clients need neither private token. Token issuance and rotation are outside this specification; tokens MAY be opaque and no particular token format is required.
 
 ## 4. Capabilities
 
@@ -194,10 +195,11 @@ Returns account statement entries and transaction history for the authenticated 
 
 ```http
 GET /v1/statements?page=1&per_page=20&type=buy_sell
-Authorization: Bearer <trading-token>
+Authorization: Bearer <account-token>
 ```
 
 Parameters:
+
 - `page`: optional integer, default `1`.
 - `per_page`: optional integer, default `20`, maximum `100`.
 - `type`: optional provider-specific transaction filter (e.g. `buy_sell`, `deposit`, `withdraw`).
@@ -213,7 +215,6 @@ Response:
       "document_number": "224914",
       "occurred_at": "2026-11-09T10:28:00Z",
       "kind": "trade",
-      "side": "buy",
       "instrument_id": "gold-750",
       "product": "نقد فردا",
       "quantity": { "value": 1010, "unit": "mg" },

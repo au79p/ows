@@ -12,7 +12,7 @@ Au79 Open Wholesaler Specification defines a small HTTP contract for a wholesale
 
 ## Scope
 
-Version 0.1 requires HTTPS JSON endpoints for capabilities, price snapshots, balances, orders, and order status, plus Server-Sent Events (SSE) for live prices. Order-status webhooks are optional. Capabilities are public; authenticated operations use separate price and trading bearer tokens.
+Version 0.1 requires HTTPS JSON endpoints for capabilities, price snapshots, balances, orders, and order status, plus Server-Sent Events (SSE) for live prices. Order-status webhooks are optional. Capabilities are public; authenticated operations use separate shareable price, private read-only account, and sensitive order bearer tokens.
 
 WebSocket and provider-specific protocols are outside this specification. An adapter may translate them to this contract.
 
