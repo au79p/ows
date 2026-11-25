@@ -10,6 +10,7 @@ This document is normative. The accompanying `openapi.yaml` describes the same H
 This specification defines a small contract between Au79 and an external wholesaler service. The service can provide:
 
 - supported instruments, units, currencies, and features;
+- read-only token validation and scope inspection;
 - executable price snapshots;
 - live prices through Server-Sent Events (SSE);
 - customer balances;
@@ -89,6 +90,24 @@ Providers MUST support three separate token scopes for the same customer account
 | Order   | Private, highly sensitive                     | `POST /v1/orders`, `GET /v1/orders/{order_id}`, `PUT /v1/webhooks/order-status` |
 
 A token MUST NOT authorize endpoints belonging to another scope. In particular, a price token MUST NOT expose private account data, and an account token MUST NOT place orders. A token presented outside its permitted endpoints MUST receive `403 forbidden`. Invalid or missing credentials MUST receive `401 unauthorized`. Price tokens are shareable credentials, not unauthenticated requests; account and order tokens MUST remain private. A client MUST NOT configure an order token until an account token has been configured for the same connection. Price-only clients need neither private token. Token issuance and rotation are outside this specification; tokens MAY be opaque and no particular token format is required.
+
+### 3.1 Token inspection
+
+#### `GET /v1/token`
+
+Providers MUST implement this read-only endpoint. All three token scopes authorize inspection of the presented token itself, in addition to their endpoints listed above. A successful response is:
+
+```json
+{
+  "scope": "order"
+}
+```
+
+`scope` MUST be exactly `price`, `account`, or `order`. The response MUST NOT contain credentials, token contents, customer identity, or account data. Missing, invalid, or expired credentials MUST receive `401 unauthorized`. A valid token MUST NOT receive `403` merely because it has a different scope from the one the client intended to configure; the client compares the returned scope with its expected scope.
+
+Inspection validates the OWS credential and reports its scope. It MUST NOT create or submit an order, open an upstream trading session, or otherwise change account state. A successful inspection does not establish that prices or account data are currently usable. Adapters MAY validate their own credentials locally without contacting the upstream provider.
+
+Before saving an order token, a client MUST validate it through this endpoint and require `scope: "order"`. A client MUST NOT submit a trial order to validate a token. Clients MAY also inspect price and account tokens to provide a clear scope mismatch message, but MUST still use the corresponding price or balance endpoint when checking service availability.
 
 ## 4. Capabilities
 

@@ -3,7 +3,7 @@ info:
   title: Au79 Open Wholesaler Specification
   version: 0.1.0
   description: |
-    Minimal HTTP contract for wholesaler capabilities, prices, balances, orders,
+    Minimal HTTP contract for wholesaler capabilities, token inspection, prices, balances, orders,
     and required live prices through Server-Sent Events (SSE), plus optional
     order-status webhooks.
   license:
@@ -12,6 +12,33 @@ info:
 servers:
   - url: https://provider.invalid
 paths:
+  /v1/token:
+    get:
+      operationId: inspectToken
+      summary: Validate the bearer token and inspect its scope
+      description: |
+        Required read-only endpoint accepting price, account, and order tokens.
+        Reports only the presented token's scope without creating orders, opening
+        an upstream trading session, or changing account state. It does not check
+        current price or balance availability. Clients must require scope order
+        before saving an order token and must never place a trial order to validate it.
+      security:
+        - priceToken: []
+        - accountToken: []
+        - orderToken: []
+      responses:
+        "200":
+          description: Valid token and its scope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenInspection"
+              example:
+                scope: order
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
   /v1/capabilities:
     get:
       operationId: getCapabilities
@@ -227,15 +254,15 @@ components:
     priceToken:
       type: http
       scheme: bearer
-      description: Account-scoped price token; authorizes price snapshots and SSE only.
+      description: Account-scoped price token; authorizes price snapshots, SSE, and inspection of itself.
     accountToken:
       type: http
       scheme: bearer
-      description: Private read-only account token; authorizes balances and statements only.
+      description: Private read-only account token; authorizes balances, statements, and inspection of itself.
     orderToken:
       type: http
       scheme: bearer
-      description: Private highly sensitive token for orders, order status, and webhook configuration. Configure only after an account token exists for the connection.
+      description: Private highly sensitive token for orders, order status, webhook configuration, and inspection of itself. Configure only after an account token exists for the connection and inspection confirms scope order.
   parameters:
     LastEventId:
       name: Last-Event-ID
@@ -272,6 +299,15 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
   schemas:
+    TokenInspection:
+      type: object
+      additionalProperties: false
+      required: [scope]
+      properties:
+        scope:
+          type: string
+          enum: [price, account, order]
+          description: Scope of the presented bearer token; does not imply current service availability.
     IntegerValue:
       type: integer
       format: int64
