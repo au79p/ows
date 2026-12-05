@@ -147,6 +147,8 @@ status
 
 `quantity` is the signed quote basis. Its sign identifies the gold balance direction for which the quote is valid; its absolute value and unit identify the price basis. `unit_price` is the positive money value for one absolute quantity unit. `quote_id` identifies a price observation for display and diagnostics; it is not an order input. `expires_at` is the validity deadline of this price observation.
 
+`quote_id` is deprecated. Providers continue returning it under the current price response contract for existing consumers, but new integrations SHOULD NOT depend on it. It MUST NOT be sent when placing an order. The optional error detail `current_quote_id` is deprecated for the same reason.
+
 `status` is one of `open`, `expired`, or `closed`. An expired or closed quote MUST return `unit_price: null`; sentinel numbers such as `0` or `-1` MUST NOT be used for this purpose.
 
 The snapshot MUST include `as_of` and MUST be self-contained. A client MUST replace its local price book when it explicitly retrieves a new complete snapshot.

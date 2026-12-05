@@ -474,6 +474,8 @@ components:
         quote_id:
           type: string
           minLength: 1
+          deprecated: true
+          description: Deprecated observation identifier retained for existing price consumers. It is not an order input; new order integrations must use signed weight and amount without depending on this field.
         issued_at:
           type: string
           format: date-time
@@ -773,4 +775,6 @@ components:
           $ref: "#/components/schemas/PriceQuote"
         current_quote_id:
           type: string
+          deprecated: true
+          description: Deprecated price observation identifier; it must not be sent as an order input.
           minLength: 1
