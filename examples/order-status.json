@@ -5,13 +5,13 @@
   "created_at": "2026-11-04T12:00:02Z",
   "updated_at": "2026-11-04T12:00:03Z",
   "execution": {
-    "quantity": {
-      "value": 124997,
-      "unit": "mg"
+    "weight": {
+      "value": 1000000,
+      "unit": "ng"
     },
-    "total": {
-      "value": -987654321,
-      "currency": "KTM"
+    "amount": {
+      "value": -261889,
+      "currency": "IRR"
     }
   },
   "balance_after": {
@@ -19,17 +19,17 @@
     "balances": [
       {
         "kind": "gold",
-        "instrument_id": "gold-705",
+        "instrument_id": "gold-750",
         "amount": {
-          "value": 274997,
-          "unit": "mg"
+          "value": 150001000000,
+          "unit": "ng"
         }
       },
       {
         "kind": "money",
         "amount": {
-          "value": -737654321,
-          "currency": "KTM"
+          "value": 2499738111,
+          "currency": "IRR"
         }
       }
     ]

@@ -1,7 +1,7 @@
 openapi: 3.2.1
 info:
   title: Au79 Open Wholesaler Specification
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Minimal HTTP contract for wholesaler capabilities, token inspection, prices, balances, orders,
     and required live prices through Server-Sent Events (SSE), plus optional
@@ -100,6 +100,14 @@ paths:
       summary: Get current customer balances
       security:
         - accountToken: []
+      parameters:
+        - name: refresh
+          in: query
+          required: false
+          description: Request a fresh upstream observation for explicit reconciliation. Cached or stale fallback responses must not be used when true.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Current balances
@@ -164,7 +172,7 @@ paths:
             schema:
               $ref: "#/components/schemas/OrderRequest"
       responses:
-        "201":
+        "200":
           description: Order accepted, processing, or completed
           content:
             application/json:
@@ -197,6 +205,52 @@ paths:
                 $ref: "#/components/schemas/OrderStatus"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/orders/by-client-id/{client_order_id}:
+    get:
+      operationId: getOrderByClientId
+      summary: Recover an order using its original idempotency key
+      security:
+        - orderToken: []
+      parameters:
+        - name: client_order_id
+          in: path
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        "200":
+          description: Order status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrderStatus" }
+        default:
+          $ref: "#/components/responses/ErrorResponse"
+  /v1/orders/{order_id}/confirm:
+    post:
+      operationId: confirmOrder
+      summary: Explicitly authorize one unexpired proposal on an existing order
+      security:
+        - orderToken: []
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [proposal_id]
+              additionalProperties: false
+              properties:
+                proposal_id: { type: string, minLength: 1 }
+      responses:
+        "200":
+          description: Updated order status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrderStatus" }
         default:
           $ref: "#/components/responses/ErrorResponse"
   /v1/webhooks/order-status:
@@ -392,14 +446,13 @@ components:
           units,
           currencies,
           features,
-          order_measurements,
           sse_support,
           webhook_support,
         ]
       properties:
         api_version:
           type: string
-          examples: ["0.1"]
+          examples: ["0.2"]
         instruments:
           type: array
           items:
@@ -409,7 +462,7 @@ components:
           uniqueItems: true
           items:
             type: string
-            description: Standard values include mg, gr, and mithqal.
+            description: Standard values include ng, mg, gr, and mithqal.
         currencies:
           type: array
           uniqueItems: true
@@ -418,12 +471,6 @@ components:
             description: Standard values include KTM, IRT, and IRR.
         features:
           $ref: "#/components/schemas/Features"
-        order_measurements:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
-            enum: [quantity, total]
         sse_support:
           type: boolean
           const: true
@@ -599,49 +646,49 @@ components:
             value:
               minimum: 0
       description: Non-negative money amount used for credit and availability limits.
-    OrderRequestBase:
+    OrderRequest:
       type: object
-      required: [instrument_id, quote_id]
+      additionalProperties: false
+      required: [instrument_id, weight, amount]
+      description: Signed weight and money must both be nonzero with opposite signs. Both terms require customer authorization.
+      oneOf:
+        - properties:
+            weight: { properties: { value: { minimum: 1 } } }
+            amount: { properties: { value: { maximum: -1 } } }
+        - properties:
+            weight: { properties: { value: { maximum: -1 } } }
+            amount: { properties: { value: { minimum: 1 } } }
       properties:
         instrument_id:
           type: string
           minLength: 1
-        quote_id:
-          type: string
-          minLength: 1
+        weight:
+          $ref: "#/components/schemas/Quantity"
+        amount:
+          $ref: "#/components/schemas/Money"
         description:
           type: string
           maxLength: 1000
-    QuantityOrderRequest:
-      allOf:
-        - $ref: "#/components/schemas/OrderRequestBase"
-        - type: object
-          required: [quantity]
-          properties:
-            quantity:
-              $ref: "#/components/schemas/Quantity"
-    TotalOrderRequest:
-      allOf:
-        - $ref: "#/components/schemas/OrderRequestBase"
-        - type: object
-          required: [total]
-          properties:
-            total:
-              $ref: "#/components/schemas/Money"
-    OrderRequest:
-      oneOf:
-        - $ref: "#/components/schemas/QuantityOrderRequest"
-        - $ref: "#/components/schemas/TotalOrderRequest"
-      unevaluatedProperties: false
     Execution:
       type: object
       additionalProperties: false
-      required: [quantity, total]
+      required: [weight, amount]
       properties:
-        quantity:
+        weight:
           $ref: "#/components/schemas/Quantity"
-        total:
+        amount:
           $ref: "#/components/schemas/Money"
+    OrderProposal:
+      type: object
+      additionalProperties: false
+      required: [instrument_id, weight, amount, proposal_id, expires_at]
+      properties:
+        instrument_id: { type: string }
+        weight: { $ref: "#/components/schemas/Quantity" }
+        amount: { $ref: "#/components/schemas/Money" }
+        proposal_id: { type: string }
+        description: { type: string, maxLength: 1000 }
+        expires_at: { type: string, format: date-time }
     OrderStatus:
       type: object
       additionalProperties: false
@@ -653,6 +700,9 @@ components:
         client_order_id:
           type: string
           minLength: 1
+        provider_reference:
+          type: string
+          description: Optional underlying provider reference exposed by an adapter for audit and support.
         status:
           type: string
           enum:
@@ -660,6 +710,7 @@ components:
               accepted,
               pending,
               processing,
+              awaiting_confirmation,
               completed,
               partially_filled,
               rejected,
@@ -677,6 +728,8 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Execution"
             - type: "null"
+        proposal:
+          $ref: "#/components/schemas/OrderProposal"
         balance_after:
           oneOf:
             - $ref: "#/components/schemas/BalanceSnapshot"
@@ -724,6 +777,7 @@ components:
               not_found,
               not_implemented,
               quote_mismatch,
+              proposal_mismatch,
               idempotency_conflict,
               business_rule,
               rate_limited,

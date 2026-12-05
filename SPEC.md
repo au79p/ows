@@ -1,6 +1,6 @@
 # Au79 Open Wholesaler Specification
 
-**Version:** 0.1.0 Draft  
+**Version:** 0.2.0 Draft
 **Status:** Draft
 
 This document is normative. The accompanying `openapi.yaml` describes the same HTTP contract. When this document and the OpenAPI file disagree, this document is authoritative for business semantics and the OpenAPI file is authoritative for wire syntax.
@@ -49,7 +49,7 @@ Money is an object:
 }
 ```
 
-`value` is a signed 64-bit JSON integer. `unit` and `currency` are strings so providers can add supported values without changing the object shape. Supported standard values include weight units `mg`, `gr`, and `mithqal`, and currencies `IRR`, `IRT`, and `KTM`; every value a provider uses MUST be declared by `GET /v1/capabilities`. A client MUST reject an unsupported value clearly; it MUST NOT silently reinterpret it.
+`value` is a signed 64-bit JSON integer. `unit` and `currency` are strings so providers can add supported values without changing the object shape. Supported standard values include weight units `ng`, `mg`, `gr`, and `mithqal`, and currencies `IRR`, `IRT`, and `KTM`; every value a provider uses MUST be declared by `GET /v1/capabilities`. One milligram equals 1,000,000 nanograms. A client MUST reject an unsupported value clearly; it MUST NOT silently reinterpret it.
 
 `IRT` is the Iranian toman currency code; one `IRT` equals ten Iranian rials (`IRR`). `KTM` means one thousand tomans: one `KTM` equals 1,000 `IRT`, or 10,000 `IRR`. `KTM` is an Au79 domain currency unit, not an ISO 4217 currency code.
 
@@ -62,7 +62,7 @@ Trade direction is encoded in signed values. For a customer's account:
 - money paid by the account is negative;
 - money received by the account is positive.
 
-For a gold trade, receiving gold therefore produces a positive gold delta and a negative money delta. Giving gold produces a negative gold delta and a positive money delta. `side` MUST NOT appear in this specification.
+For a gold trade, receiving gold therefore produces a positive gold delta and a negative money delta. Giving gold produces a negative gold delta and a positive money delta. Orders use `weight` and `amount` with opposite nonzero signs; `side` is not an order field. Price bases and statement entries continue to use their existing `quantity` and `total` fields.
 
 Balances are absolute account values, not transaction deltas. The signed convention applies to order requests and execution values.
 
@@ -120,7 +120,6 @@ Returns the provider contract and supported business values. The response MUST i
 - `units`;
 - `currencies`;
 - `features`;
-- `order_measurements`;
 - `sse_support`;
 - `webhook_support`.
 
@@ -144,7 +143,7 @@ expires_at
 status
 ```
 
-`quantity` is the signed quote basis. Its sign identifies the gold balance direction for which the quote is valid; its absolute value and unit identify the price basis. `unit_price` is the positive money value for one absolute quantity unit. `quote_id` identifies the quote used by an order. `expires_at` is the last time at which the quote can be submitted.
+`quantity` is the signed quote basis. Its sign identifies the gold balance direction for which the quote is valid; its absolute value and unit identify the price basis. `unit_price` is the positive money value for one absolute quantity unit. `quote_id` identifies a price observation for display and diagnostics; it is not an order input. `expires_at` is the validity deadline of this price observation.
 
 `status` is one of `open`, `expired`, or `closed`. An expired or closed quote MUST return `unit_price: null`; sentinel numbers such as `0` or `-1` MUST NOT be used for this purpose.
 
@@ -173,13 +172,15 @@ When a stream connection is established, the provider MUST send the current even
 
 After reconnect, the initial events MUST provide the complete current state again. A client MAY request `GET /v1/prices` for explicit recovery, but MUST ignore an event whose sequence is not newer than the last applied sequence for that instrument and signed quote direction.
 
-SSE carries price updates only. An order MUST still use a quote accepted by the provider's order endpoint.
+SSE carries price updates only. Order execution is governed by the signed weight and money terms accepted by the provider.
 
 ## 6. Balances
 
 ### `GET /v1/balances`
 
 Returns the current balances for the authenticated customer account:
+
+`GET /v1/balances?refresh=true` MUST obtain a fresh observation. It MUST NOT return a stale fallback when the upstream refresh fails. Ordinary balance reads may use a documented short cache.
 
 ```json
 {
@@ -267,20 +268,19 @@ Content-Type: application/json
 Idempotency-Key: <stable-key>
 ```
 
-The body MUST include `instrument_id` and `quote_id`. It MUST include exactly one of:
-
-- `quantity`: signed fixed quantity order. Positive means gold increases; negative means gold decreases.
-- `total`: signed money-target order. Positive means money increases; negative means money decreases.
+The body MUST include `instrument_id`, `weight`, and `amount`. `weight` uses the quantity object and the instrument's purity. `amount` uses the money object. Both values MUST be nonzero and MUST have opposite signs: positive weight and negative money means buying gold; negative weight and positive money means selling gold. Same-sign values and zero MUST be rejected before submission. Both terms are part of the customer's authorization. There is no `side`, `price`, or `quote_id` field in an order request.
 
 `description` is optional and MUST be limited to 1000 characters.
 
-The provider MUST compare the submitted quote with its current executable quote. A stale or mismatched quote MUST return `409` with error code `quote_mismatch`; the provider MUST NOT silently replace the submitted price.
+Before a binding execution, the provider MUST validate the requested terms. If new terms require customer authorization, return `awaiting_confirmation` with a proposal. Providers MUST NOT silently authorize new weight or money terms on the customer's behalf.
 
 `Idempotency-Key` identifies one logical order attempt. A retry of the same attempt MUST reuse the same key and an order with a new intent MUST use a new key. Reusing a key with a different body MUST return `409 idempotency_conflict`.
 
+The intent MUST be recorded before an upstream financial request. Unknown and non-final intents MUST NOT expire. Terminal receipts MUST remain available for at least 30 days; clients MUST NOT resubmit an old key after the documented retention window. A timeout MUST NOT cause the provider to create a replacement order.
+
 The provider MAY complete the order synchronously or return an asynchronous status. The status in the response is authoritative for that response.
 
-### 7.1 Order status
+### 8.1 Order status
 
 The supported statuses are:
 
@@ -288,6 +288,7 @@ The supported statuses are:
 accepted
 pending
 processing
+awaiting_confirmation
 completed
 partially_filled
 rejected
@@ -298,27 +299,34 @@ unknown
 
 `unknown` means that the provider cannot currently prove whether the order was accepted or completed. A client MUST query the order before deciding whether to create a new order.
 
-### 7.2 Execution and post-order balance
+### 8.2 Execution and post-order balance
 
 For a terminal successful order (`completed` or `partially_filled`), the response MUST include:
 
 ```text
-execution.quantity
-execution.total
-balance_after
+execution.weight
+execution.amount
 ```
 
-`execution` contains the exact signed quantity and money that the provider actually moved. These values MAY differ from the requested values because of rounding, partial execution, or provider rules.
+`execution` contains the exact signed weight and money that the provider actually moved. These values MAY differ from the requested values because of rounding, partial execution, or provider rules. Once an execution is proven, clients MUST record and account for its actual values even when they differ unexpectedly from the authorized request. Such discrepancies MUST be retained for review; they MUST NOT cause a completed execution to be reclassified as rejected or left unaccounted.
 
-`balance_after` is the customer's balance after that execution, not a balance observed at an unrelated later time. It MUST use the same balance schema as `GET /v1/balances`.
+`balance_after`, when supplied by the provider, is the customer's balance after that execution, not a balance observed at an unrelated later time. It MUST use the same balance schema as `GET /v1/balances`. A provider unable to prove this snapshot MUST omit it. A consuming application may separately return its own internally accounted balance snapshot, clearly identified as its internal ledger rather than an upstream observation.
 
-For non-final or unsuccessful statuses, `execution` and `balance_after` MAY be omitted. A provider MUST include them once a successful execution is final.
+For non-final or unsuccessful statuses, `execution` and `balance_after` MAY be omitted. A provider MUST include `execution` once a successful execution is final.
 
 ### `GET /v1/orders/{order_id}`
 
 Returns the current status of an order owned by the authenticated customer. It is the mandatory recovery and reconciliation mechanism for timeouts, missing callbacks, and `unknown` responses.
 
 The response MUST include `order_id`, `client_order_id`, `status`, `created_at`, and `updated_at`. `client_order_id` is the original `Idempotency-Key` when no separate client identifier exists.
+
+### `GET /v1/orders/by-client-id/{client_order_id}`
+
+Returns the same order contract, scoped to the authenticated account, using the original idempotency key. This endpoint is mandatory recovery when the creation response and its provider order ID were lost. A missing receipt is not evidence that an ambiguous upstream financial request did not execute.
+
+### `POST /v1/orders/{order_id}/confirm`
+
+An `awaiting_confirmation` order MUST include `proposal` with `instrument_id`, signed `weight` and `amount`, a stable `proposal_id`, and `expires_at`. This endpoint takes `{ "proposal_id": "..." }` and a separate `Idempotency-Key`. It authorizes exactly the displayed proposal on the existing logical order. An expired or changed proposal MUST return `409 proposal_mismatch`; the provider MUST NOT confirm an alternative proposal implicitly. Repeating the same confirmation key is idempotent. Closing a user interface is not an upstream cancellation.
 
 ## 9. Order-status webhook
 
@@ -405,6 +413,7 @@ Minimum status and code mapping:
 | 501  | `not_implemented`         | Endpoint or requested capability is not implemented              |
 | 409  | `quote_mismatch`          | Quote is stale or differs from the executable quote              |
 | 409  | `idempotency_conflict`    | Same idempotency key used with a different request               |
+| 409  | `proposal_mismatch`       | Confirmation proposal changed or expired                         |
 | 422  | `business_rule`           | Account, instrument, balance, or limit rule rejected the request |
 | 429  | `rate_limited`            | Rate limit exceeded                                              |
 | 503  | `temporarily_unavailable` | Provider cannot safely process the request now                   |

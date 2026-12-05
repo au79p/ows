@@ -1,6 +1,13 @@
 {
-  "api_version": "0.1",
+  "api_version": "0.2",
   "instruments": [
+    {
+      "instrument_id": "gold-750",
+      "name": "Gold 750",
+      "purity": 750,
+      "quantity_units": ["ng", "mg", "gr"],
+      "price_currency": "IRR"
+    },
     {
       "instrument_id": "gold-705",
       "name": "Gold 705",
@@ -9,7 +16,7 @@
       "price_currency": "KTM"
     }
   ],
-  "units": ["mg", "gr", "mithqal"],
+  "units": ["ng", "mg", "gr", "mithqal"],
   "currencies": ["KTM", "IRT", "IRR"],
   "features": {
     "orders": true,
@@ -18,7 +25,6 @@
     "sse": true,
     "order_status_webhook": true
   },
-  "order_measurements": ["quantity", "total"],
   "sse_support": true,
   "webhook_support": true
 }
