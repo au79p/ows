@@ -702,9 +702,8 @@ components:
           minLength: 1
           description: Human-readable status explanation; required for a rejected request. A rejection requiring a new decision must instruct the customer to create a new order.
         balance_after:
-          oneOf:
-            - $ref: "#/components/schemas/BalanceSnapshot"
-            - type: "null"
+          $ref: "#/components/schemas/BalanceSnapshot"
+          description: Optional proven balance immediately after this execution. Omit the field when this snapshot cannot be established; null is not permitted.
     WebhookConfig:
       type: object
       additionalProperties: false
