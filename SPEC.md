@@ -272,7 +272,9 @@ The body MUST include `instrument_id`, `weight`, and `amount`. `weight` uses the
 
 `description` is optional and MUST be limited to 1000 characters.
 
-Before a binding execution, the provider MUST validate the requested terms. If new terms require customer authorization, return `awaiting_confirmation` with a proposal. Providers MUST NOT silently authorize new weight or money terms on the customer's behalf.
+Before a binding execution, the provider MUST validate the requested terms. An order's requested terms are immutable. OWS does not support editing an order, counterproposals, or an additional confirmation step. If the requested terms cannot be accepted, the provider MUST return `rejected` with a clear human-readable reason in `message`. A new trading decision requires a new order and a new idempotency key; providers MUST NOT silently change or resubmit the customer's request.
+
+If an upstream order can execute only after additional customer confirmation, an adapter MUST NOT send that confirmation and MUST report the order as `rejected`, explaining why the trade did not execute. This mapping is valid only when the unconfirmed order cannot execute without that additional authorization. A proven successful execution always takes precedence and MUST be accounted for as described below.
 
 `Idempotency-Key` identifies one logical order attempt. A retry of the same attempt MUST reuse the same key and an order with a new intent MUST use a new key. Reusing a key with a different body MUST return `409 idempotency_conflict`.
 
@@ -288,7 +290,6 @@ The supported statuses are:
 accepted
 pending
 processing
-awaiting_confirmation
 completed
 partially_filled
 rejected
@@ -298,6 +299,8 @@ unknown
 ```
 
 `unknown` means that the provider cannot currently prove whether the order was accepted or completed. A client MUST query the order before deciding whether to create a new order.
+
+`rejected` means the request was not executed. The response MUST include `message` explaining the rejection. A rejected request MUST NOT be retried as a new financial submission under the same idempotency key. A transport timeout alone is not evidence of rejection.
 
 ### 8.2 Execution and post-order balance
 
@@ -323,10 +326,6 @@ The response MUST include `order_id`, `client_order_id`, `status`, `created_at`,
 ### `GET /v1/orders/by-client-id/{client_order_id}`
 
 Returns the same order contract, scoped to the authenticated account, using the original idempotency key. This endpoint is mandatory recovery when the creation response and its provider order ID were lost. A missing receipt is not evidence that an ambiguous upstream financial request did not execute.
-
-### `POST /v1/orders/{order_id}/confirm`
-
-An `awaiting_confirmation` order MUST include `proposal` with `instrument_id`, signed `weight` and `amount`, a stable `proposal_id`, and `expires_at`. This endpoint takes `{ "proposal_id": "..." }` and a separate `Idempotency-Key`. It authorizes exactly the displayed proposal on the existing logical order. An expired or changed proposal MUST return `409 proposal_mismatch`; the provider MUST NOT confirm an alternative proposal implicitly. Repeating the same confirmation key is idempotent. Closing a user interface is not an upstream cancellation.
 
 ## 9. Order-status webhook
 
@@ -413,7 +412,6 @@ Minimum status and code mapping:
 | 501  | `not_implemented`         | Endpoint or requested capability is not implemented              |
 | 409  | `quote_mismatch`          | Quote is stale or differs from the executable quote              |
 | 409  | `idempotency_conflict`    | Same idempotency key used with a different request               |
-| 409  | `proposal_mismatch`       | Confirmation proposal changed or expired                         |
 | 422  | `business_rule`           | Account, instrument, balance, or limit rule rejected the request |
 | 429  | `rate_limited`            | Rate limit exceeded                                              |
 | 503  | `temporarily_unavailable` | Provider cannot safely process the request now                   |

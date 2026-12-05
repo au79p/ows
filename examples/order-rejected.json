@@ -1,0 +1,8 @@
+{
+  "order_id": "ord_124",
+  "client_order_id": "idem_124",
+  "status": "rejected",
+  "created_at": "2026-12-05T01:02:30+03:30",
+  "updated_at": "2026-12-05T01:02:34+03:30",
+  "message": "The trade did not execute because the provider required additional customer confirmation. This order will not be confirmed or edited. Check the current terms and place a new order if you still wish to trade."
+}

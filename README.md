@@ -12,7 +12,7 @@ Au79 Open Wholesaler Specification defines a small HTTP contract for a wholesale
 
 ## Scope
 
-Version 0.2 requires HTTPS JSON endpoints for capabilities, token inspection, price snapshots, balances, orders, order status, recovery by client ID, and explicit proposal confirmation, plus Server-Sent Events (SSE) for live prices. Order-status webhooks are optional. Capabilities are public; authenticated operations use separate shareable price, private read-only account, and sensitive order bearer tokens.
+Version 0.2 requires HTTPS JSON endpoints for capabilities, token inspection, price snapshots, balances, orders, order status, and recovery by client ID, plus Server-Sent Events (SSE) for live prices. Orders have immutable requested terms and cannot be edited or confirmed again; unsuccessful requests report a reason, and a new trading decision uses a new order. Order-status webhooks are optional. Capabilities are public; authenticated operations use separate shareable price, private read-only account, and sensitive order bearer tokens.
 
 `GET /v1/token` accepts any of the three token scopes and returns only its `scope`. Clients validate order tokens through this read-only endpoint after configuring an account token; validation must never place an order. See [token inspection](SPEC.md#31-token-inspection) and the [response example](examples/token-inspection.json).
 

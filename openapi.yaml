@@ -226,33 +226,6 @@ paths:
               schema: { $ref: "#/components/schemas/OrderStatus" }
         default:
           $ref: "#/components/responses/ErrorResponse"
-  /v1/orders/{order_id}/confirm:
-    post:
-      operationId: confirmOrder
-      summary: Explicitly authorize one unexpired proposal on an existing order
-      security:
-        - orderToken: []
-      parameters:
-        - $ref: "#/components/parameters/OrderId"
-        - $ref: "#/components/parameters/IdempotencyKey"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [proposal_id]
-              additionalProperties: false
-              properties:
-                proposal_id: { type: string, minLength: 1 }
-      responses:
-        "200":
-          description: Updated order status
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/OrderStatus" }
-        default:
-          $ref: "#/components/responses/ErrorResponse"
   /v1/webhooks/order-status:
     put:
       operationId: setOrderStatusWebhook
@@ -678,21 +651,18 @@ components:
           $ref: "#/components/schemas/Quantity"
         amount:
           $ref: "#/components/schemas/Money"
-    OrderProposal:
-      type: object
-      additionalProperties: false
-      required: [instrument_id, weight, amount, proposal_id, expires_at]
-      properties:
-        instrument_id: { type: string }
-        weight: { $ref: "#/components/schemas/Quantity" }
-        amount: { $ref: "#/components/schemas/Money" }
-        proposal_id: { type: string }
-        description: { type: string, maxLength: 1000 }
-        expires_at: { type: string, format: date-time }
     OrderStatus:
       type: object
       additionalProperties: false
       required: [order_id, client_order_id, status, created_at, updated_at]
+      description: An order has immutable requested terms and no edit or additional confirmation operation. Rejected orders include a clear reason in message.
+      allOf:
+        - if:
+            required: [status]
+            properties:
+              status: { const: rejected }
+          then:
+            required: [message]
       properties:
         order_id:
           type: string
@@ -710,7 +680,6 @@ components:
               accepted,
               pending,
               processing,
-              awaiting_confirmation,
               completed,
               partially_filled,
               rejected,
@@ -728,8 +697,10 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Execution"
             - type: "null"
-        proposal:
-          $ref: "#/components/schemas/OrderProposal"
+        message:
+          type: string
+          minLength: 1
+          description: Human-readable status explanation; required for a rejected request. A rejection requiring a new decision must instruct the customer to create a new order.
         balance_after:
           oneOf:
             - $ref: "#/components/schemas/BalanceSnapshot"
@@ -777,7 +748,6 @@ components:
               not_found,
               not_implemented,
               quote_mismatch,
-              proposal_mismatch,
               idempotency_conflict,
               business_rule,
               rate_limited,
