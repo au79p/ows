@@ -49,7 +49,9 @@ Money is an object:
 }
 ```
 
-`value` is a signed 64-bit JSON integer. `unit` and `currency` are strings so providers can add supported values without changing the object shape. Supported standard values include weight units `ng`, `mg`, `gr`, and `mithqal`, and currencies `IRR`, `IRT`, and `KTM`; every value a provider uses MUST be declared by `GET /v1/capabilities`. One milligram equals 1,000,000 nanograms. A client MUST reject an unsupported value clearly; it MUST NOT silently reinterpret it.
+`value` is a signed 64-bit JSON integer. `unit` MUST be one of the enumerated weight units `ng`, `mg`, `gr`, and `mithqal`. One nanogram (`ng`) is 0.000000001 gram; one milligram (`mg`) is 0.001 gram, or 1,000,000 nanograms; `gr` is one gram; and one `mithqal` is 4.6083 grams. Fineness is specified by the instrument, independently of the weight unit. The same unit enum applies to quantities, instrument `quantity_units`, and capability `units`.
+
+`currency` is a string so providers can add supported currencies without changing the money object shape. Standard currencies include `IRR`, `IRT`, and `KTM`. Every unit and currency a provider uses MUST be declared by `GET /v1/capabilities`. A client MUST reject an unsupported value clearly; it MUST NOT silently reinterpret it.
 
 `IRT` is the Iranian toman currency code; one `IRT` equals ten Iranian rials (`IRR`). `KTM` means one thousand tomans: one `KTM` equals 1,000 `IRT`, or 10,000 `IRR`. `KTM` is an Au79 domain currency unit, not an ISO 4217 currency code.
 

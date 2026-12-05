@@ -341,6 +341,10 @@ components:
       description: Exact signed 64-bit integer value.
       examples:
         - 125000
+    WeightUnit:
+      type: string
+      enum: [ng, mg, gr, mithqal]
+      description: Gold weight unit. One ng is 0.000000001 gram; one mg is 0.001 gram (1,000,000 ng); gr is one gram; one mithqal is 4.6083 grams. Fineness is specified by the instrument, independently of the unit.
     Quantity:
       type: object
       additionalProperties: false
@@ -350,10 +354,7 @@ components:
         value:
           $ref: "#/components/schemas/IntegerValue"
         unit:
-          type: string
-          minLength: 1
-          description: Standard values include mg, gr, and mithqal; providers may declare additional values in capabilities.
-          examples: [mg, gr, mithqal]
+          $ref: "#/components/schemas/WeightUnit"
     Money:
       type: object
       additionalProperties: false
@@ -387,8 +388,7 @@ components:
           minItems: 1
           uniqueItems: true
           items:
-            type: string
-            description: Standard values include mg, gr, and mithqal.
+            $ref: "#/components/schemas/WeightUnit"
         price_currency:
           type: string
           minLength: 1
@@ -434,8 +434,7 @@ components:
           type: array
           uniqueItems: true
           items:
-            type: string
-            description: Standard values include ng, mg, gr, and mithqal.
+            $ref: "#/components/schemas/WeightUnit"
         currencies:
           type: array
           uniqueItems: true
