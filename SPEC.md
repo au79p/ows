@@ -89,7 +89,7 @@ Providers MUST support three separate token scopes for the same customer account
 | ------- | --------------------------------------------- | ------------------------------------------------------------------------------- |
 | Price   | Shareable; contains no private account access | `GET /v1/prices`, `GET /v1/prices/stream`                                       |
 | Account | Private, read-only                            | `GET /v1/balances`, `GET /v1/statements`                                        |
-| Order   | Private, highly sensitive                     | `POST /v1/orders`, `GET /v1/orders/{order_id}`, `PUT /v1/webhooks/order-status` |
+| Order   | Private, highly sensitive                     | `POST /v1/orders`, `GET /v1/orders/{order_id}`, `GET /v1/orders/by-client-id/{client_order_id}`, `PUT /v1/webhooks/order-status` |
 
 A token MUST NOT authorize endpoints belonging to another scope. In particular, a price token MUST NOT expose private account data, and an account token MUST NOT place orders. A token presented outside its permitted endpoints MUST receive `403 forbidden`. Invalid or missing credentials MUST receive `401 unauthorized`. Price tokens are shareable credentials, not unauthenticated requests; account and order tokens MUST remain private. A client MUST NOT configure an order token until an account token has been configured for the same connection. Price-only clients need neither private token. Token issuance and rotation are outside this specification; tokens MAY be opaque and no particular token format is required.
 
@@ -280,9 +280,11 @@ Before a binding execution, the provider MUST validate the requested terms. An o
 
 If an upstream order can execute only after additional customer confirmation, an adapter MUST NOT send that confirmation and MUST report the order as `rejected`, explaining why the trade did not execute. This mapping is valid only when the unconfirmed order cannot execute without that additional authorization. A proven successful execution always takes precedence and MUST be accounted for as described below.
 
-`Idempotency-Key` identifies one logical order attempt. A retry of the same attempt MUST reuse the same key and an order with a new intent MUST use a new key. Reusing a key with a different body MUST return `409 idempotency_conflict`.
+`Idempotency-Key` identifies one logical order attempt. An immediate retry of an unacknowledged request with the same intent MUST reuse the same key, and an order with a new intent MUST use a new key. Reusing a key with a different body MUST return `409 idempotency_conflict`.
 
 The intent MUST be recorded before an upstream financial request. Unknown and non-final intents MUST NOT expire. Terminal receipts MUST remain available for at least 30 days; clients MUST NOT resubmit an old key after the documented retention window. A timeout MUST NOT cause the provider to create a replacement order.
+
+For live-priced orders, clients MUST NOT automatically replay `POST /v1/orders` in the background after an ambiguous failure or a missing-receipt (`404`) lookup: gold prices move rapidly and a delayed automatic resubmission can execute against a stale quote or duplicate a replacement order already placed by the user. Background recovery MUST use read-only `GET` lookups only. When `GET` recovery finds no receipt (`404`) after a brief discovery window, clients SHOULD stop background polling, keep the order unresolved (`unknown`), and require explicit verification with the provider before closing or reconciling.
 
 The provider MAY complete the order synchronously or return an asynchronous status. The status in the response is authoritative for that response.
 
@@ -302,7 +304,7 @@ expired
 unknown
 ```
 
-`unknown` means that the provider cannot currently prove whether the order was accepted or completed. A client MUST query the order before deciding whether to create a new order.
+`unknown` means that the provider cannot currently prove whether the order was accepted or completed. A client MUST query the order with read-only `GET` lookups before resolving the discrepancy and MUST NOT replay `POST /v1/orders` automatically in the background.
 
 `rejected` means the request was not executed. The response MUST include `message` explaining the rejection. A rejected request MUST NOT be retried as a new financial submission under the same idempotency key. A transport timeout alone is not evidence of rejection.
 
@@ -329,7 +331,7 @@ The response MUST include `order_id`, `client_order_id`, `status`, `created_at`,
 
 ### `GET /v1/orders/by-client-id/{client_order_id}`
 
-Returns the same order contract, scoped to the authenticated account, using the original idempotency key. This endpoint is mandatory recovery when the creation response and its provider order ID were lost. A missing receipt is not evidence that an ambiguous upstream financial request did not execute.
+Returns the same order contract, scoped to the authenticated account, using the original idempotency key. This endpoint is mandatory recovery when the creation response and its provider order ID were lost. A missing receipt (`404`) is not evidence that an ambiguous upstream financial request did not execute; clients MUST NOT automatically replay `POST /v1/orders` in the background on `404` for live-priced orders.
 
 ## 9. Order-status webhook
 
