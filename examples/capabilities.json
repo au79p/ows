@@ -5,7 +5,7 @@
       "instrument_id": "gold-750",
       "name": "Gold 750",
       "purity": 750,
-      "quantity_units": ["ng", "mg", "gr"],
+      "quantity_units": ["ng", "ug", "mg", "gr"],
       "price_currency": "IRR"
     },
     {
@@ -16,7 +16,7 @@
       "price_currency": "KTM"
     }
   ],
-  "units": ["ng", "mg", "gr", "mithqal"],
+  "units": ["ng", "ug", "mg", "gr", "mithqal"],
   "currencies": ["KTM", "IRT", "IRR"],
   "features": {
     "orders": true,

@@ -49,7 +49,7 @@ Money is an object:
 }
 ```
 
-`value` is a signed 64-bit JSON integer. `unit` MUST be one of the enumerated weight units `ng`, `mg`, `gr`, and `mithqal`. One nanogram (`ng`) is 0.000000001 gram; one milligram (`mg`) is 0.001 gram, or 1,000,000 nanograms; `gr` is one gram; and one `mithqal` is 4.6083 grams. Fineness is specified by the instrument, independently of the weight unit. The same unit enum applies to quantities, instrument `quantity_units`, and capability `units`.
+`value` is a signed 64-bit JSON integer. `unit` MUST be one of the enumerated weight units `ng`, `ug`, `mg`, `gr`, and `mithqal`. One nanogram (`ng`) is 0.000000001 gram; one microgram (`ug`) is 0.000001 gram, or 1,000 nanograms; one milligram (`mg`) is 0.001 gram, or 1,000,000 nanograms; `gr` is one gram; and one `mithqal` is 4.6083 grams. Fineness is specified by the instrument, independently of the weight unit. The same unit enum applies to quantities, instrument `quantity_units`, and capability `units`.
 
 `currency` is a string so providers can add supported currencies without changing the money object shape. Standard currencies include `IRR`, `IRT`, and `KTM`. Every unit and currency a provider uses MUST be declared by `GET /v1/capabilities`. A client MUST reject an unsupported value clearly; it MUST NOT silently reinterpret it.
 

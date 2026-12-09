@@ -343,8 +343,8 @@ components:
         - 125000
     WeightUnit:
       type: string
-      enum: [ng, mg, gr, mithqal]
-      description: Gold weight unit. One ng is 0.000000001 gram; one mg is 0.001 gram (1,000,000 ng); gr is one gram; one mithqal is 4.6083 grams. Fineness is specified by the instrument, independently of the unit.
+      enum: [ng, ug, mg, gr, mithqal]
+      description: Gold weight unit. One ng is 0.000000001 gram; one ug is 0.000001 gram (1,000 ng); one mg is 0.001 gram (1,000,000 ng); gr is one gram; one mithqal is 4.6083 grams. Fineness is specified by the instrument, independently of the unit.
     Quantity:
       type: object
       additionalProperties: false
