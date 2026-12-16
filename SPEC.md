@@ -149,9 +149,9 @@ status
 
 `quote_id` is deprecated. Providers continue returning it under the current price response contract for existing consumers, but new integrations SHOULD NOT depend on it. It MUST NOT be sent when placing an order. The optional error detail `current_quote_id` is deprecated for the same reason.
 
-`status` is one of `open`, `expired`, or `closed`. An expired or closed quote MUST return `unit_price: null`; sentinel numbers such as `0` or `-1` MUST NOT be used for this purpose.
+`status` is one of `open`, `expired`, or `closed`. An expired or closed quote MUST return `unit_price: null`; sentinel numbers such as `0` or `-1` MUST NOT be used for this purpose. Because trading is halted for a `closed` quote, its `expires_at` carries no active trading deadline; clients MUST NOT reclassify an explicit `closed` status as `expired` merely because `expires_at` is in the past or equal to `issued_at`.
 
-The snapshot MUST include `as_of` and MUST be self-contained. A client MUST replace its local price book when it explicitly retrieves a new complete snapshot.
+The snapshot MUST include `as_of` and MUST be self-contained. A snapshot MUST contain at most one entry per `(instrument_id, signed quantity direction)` pair; clients MUST reject duplicate or conflicting entries for the same instrument and direction as invalid (`unavailable`). A client MUST replace its local price book when it explicitly retrieves a new complete snapshot.
 
 ### 5.1 SSE stream
 
@@ -172,11 +172,23 @@ The stream MUST:
 - document whether replay is supported;
 - send `price.updated` and `price.expired` events at minimum.
 
-When a stream connection is established, the provider MUST send the current event for every currently valid supported quote direction before waiting for later changes. These initial events are the stream's complete current state; a client MUST NOT make an immediate `GET /v1/prices` request solely to initialize the stream.
+When a stream connection is established, the provider MUST send the current event for every supported quote direction whose state is known (including `open`, `closed`, or `expired` states) before waiting for later changes. These initial events are the stream's complete current state; a client MUST NOT make an immediate `GET /v1/prices` request solely to initialize the stream.
 
 After reconnect, the initial events MUST provide the complete current state again. A client MAY request `GET /v1/prices` for explicit recovery, but MUST ignore an event whose sequence is not newer than the last applied sequence for that instrument and signed quote direction.
 
 SSE carries price updates only. Order execution is governed by the signed weight and money terms accepted by the provider.
+
+### 5.2 Two-sided quote symmetry and effective market state
+
+A fair two-way market depends on continuous two-sided quoting around a coherent spread: willingness to sell near the price at which the counterparty buys, and willingness to buy near the price at which it sells. A one-sided executable price (willing to buy without selling, or sell without buying) cannot be relied upon as a fair market price and MUST NOT be exposed or traded against.
+
+Accordingly, both directions (`quantity.value > 0` ask and `quantity.value < 0` bid) of an instrument share one effective market state governed by the **worse side**, ordered from best to worst as `open` < `closed` < `unavailable` (where `expired`, missing, malformed, inverted/crossed `bid > ask`, or disconnected quotes are `unavailable`):
+
+- **`open`**: Both directions for the instrument have `status: "open"`, valid positive `unit_price`, non-expired `expires_at`, and a non-inverted spread (`bid <= ask`).
+- **`closed`**: Neither direction is `unavailable`, and at least one direction has `status: "closed"` (`(open, closed)`, `(closed, open)`, or `(closed, closed)`). Both sides MUST be treated as `closed` (trading halted while the connection remains live).
+- **`unavailable`**: Either direction is `expired` (explicitly or by `expires_at`), missing, malformed, crossed (`bid > ask`), or disconnected. Both sides MUST be treated as `unavailable`.
+
+Providers SHOULD transition both directions of an instrument symmetrically when halting or invalidating trading rather than leaving one direction `open`. Even when a provider emits an asymmetric state (for example during sequential per-direction SSE updates or partial upstream halts), clients MUST enforce the worse-side effective state across both sides and MUST NOT display or trade against a one-sided `open` quote.
 
 ## 6. Balances
 
@@ -405,7 +417,7 @@ Error responses use this envelope:
 }
 ```
 
-For `quote_mismatch`, `details.current_quote` SHOULD contain the newest executable quote when one is available. `details.current_quote_id` MAY also be included. Clients MAY display this quote without an additional snapshot request, but MUST still follow normal expiry and order validation rules.
+For `quote_mismatch`, `details.current_quote` SHOULD contain the newest executable quote when trading on the instrument satisfies §5.2 (both sides `open` with a non-inverted spread), and MAY be omitted otherwise. `details.current_quote_id` MAY also be included. Clients MUST NOT display or treat `details.current_quote` alone as a tradable market price unless the client also holds a valid opposing-direction quote for the same instrument satisfying §5.2; without a complete valid pair, clients MUST fetch a new snapshot or rely on the SSE stream before displaying or trading, and MUST still follow normal expiry and order validation rules.
 
 Minimum status and code mapping:
 

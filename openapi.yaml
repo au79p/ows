@@ -55,6 +55,10 @@ paths:
     get:
       operationId: getPrices
       summary: Get a complete executable price snapshot
+      description: |
+        Returns the current quote snapshot across supported instruments and directions.
+        Closed and expired quotes carry unit_price: null. Clients evaluate both directions
+        of each instrument jointly under the worse-side market state rule (open < closed < unavailable).
       security:
         - priceToken: []
       responses:
@@ -72,7 +76,10 @@ paths:
     get:
       operationId: streamPrices
       summary: Stream required live price events with Server-Sent Events
-      description: Mandatory live price stream. Authenticate the handshake with the price token.
+      description: |
+        Mandatory live price stream. Authenticate the handshake with the price token.
+        On connect and reconnect, emits current quote states for all known directions (including closed and expired).
+        Clients enforce the worse-side rule across both directions of an instrument (open < closed < unavailable).
       security:
         - priceToken: []
       parameters:
@@ -485,8 +492,36 @@ components:
         status:
           type: string
           enum: [open, expired, closed]
+          description: Quote status. Both directions of an instrument share the worse-side effective state (open < closed < unavailable). When closed, unit_price is null and expires_at does not represent an active trading deadline.
+      allOf:
+        - properties:
+            quantity:
+              not:
+                required: [value]
+                properties:
+                  value:
+                    const: 0
+        - oneOf:
+            - required: [status, unit_price]
+              properties:
+                status:
+                  const: open
+                unit_price:
+                  allOf:
+                    - $ref: "#/components/schemas/Money"
+                    - properties:
+                        value:
+                          minimum: 1
+            - required: [status, unit_price]
+              properties:
+                status:
+                  type: string
+                  enum: [expired, closed]
+                unit_price:
+                  type: "null"
     PriceSnapshot:
       type: object
+      description: Complete price snapshot containing at most one quote per (instrument_id, signed quantity direction) pair.
       additionalProperties: false
       required: [as_of, prices]
       properties:
@@ -773,6 +808,7 @@ components:
       properties:
         current_quote:
           $ref: "#/components/schemas/PriceQuote"
+          description: Latest quote for diagnostics or display only when accompanied by a valid opposing quote satisfying two-sided symmetry.
         current_quote_id:
           type: string
           deprecated: true
