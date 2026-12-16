@@ -57,7 +57,8 @@ paths:
       summary: Get a complete executable price snapshot
       description: |
         Returns the current quote snapshot across supported instruments and directions.
-        Closed and expired quotes carry unit_price: null. Clients evaluate both directions
+        Expired quotes carry unit_price: null. Closed quotes may carry a valid positive
+        indicative unit_price or unit_price: null. Clients evaluate both directions
         of each instrument jointly under the worse-side market state rule (open < closed < unavailable).
       security:
         - priceToken: []
@@ -492,7 +493,7 @@ components:
         status:
           type: string
           enum: [open, expired, closed]
-          description: Quote status. Both directions of an instrument share the worse-side effective state (open < closed < unavailable). When closed, unit_price is null and expires_at does not represent an active trading deadline.
+          description: Quote status. Both directions of an instrument share the worse-side effective state (open < closed < unavailable). When closed, unit_price may be an indicative positive Money or null, trading is halted, and expires_at does not represent an active trading deadline.
       allOf:
         - properties:
             quantity:
@@ -515,8 +516,19 @@ components:
             - required: [status, unit_price]
               properties:
                 status:
-                  type: string
-                  enum: [expired, closed]
+                  const: closed
+                unit_price:
+                  oneOf:
+                    - allOf:
+                        - $ref: "#/components/schemas/Money"
+                        - properties:
+                            value:
+                              minimum: 1
+                    - type: "null"
+            - required: [status, unit_price]
+              properties:
+                status:
+                  const: expired
                 unit_price:
                   type: "null"
     PriceSnapshot:

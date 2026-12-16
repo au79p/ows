@@ -149,7 +149,7 @@ status
 
 `quote_id` is deprecated. Providers continue returning it under the current price response contract for existing consumers, but new integrations SHOULD NOT depend on it. It MUST NOT be sent when placing an order. The optional error detail `current_quote_id` is deprecated for the same reason.
 
-`status` is one of `open`, `expired`, or `closed`. An expired or closed quote MUST return `unit_price: null`; sentinel numbers such as `0` or `-1` MUST NOT be used for this purpose. Because trading is halted for a `closed` quote, its `expires_at` carries no active trading deadline; clients MUST NOT reclassify an explicit `closed` status as `expired` merely because `expires_at` is in the past or equal to `issued_at`.
+`status` is one of `open`, `expired`, or `closed`. An `expired` quote MUST return `unit_price: null`. A `closed` quote MAY return a valid positive `unit_price` as an indicative (non-tradable) price when one is available, or `unit_price: null` when no numeric price exists; sentinel numbers such as `0` or `-1` MUST NOT be used for any `status`. Because trading is halted for a `closed` quote, its `expires_at` carries no active trading deadline; clients MUST NOT reclassify an explicit `closed` status as `expired` merely because `expires_at` is in the past or equal to `issued_at`.
 
 The snapshot MUST include `as_of` and MUST be self-contained. A snapshot MUST contain at most one entry per `(instrument_id, signed quantity direction)` pair; clients MUST reject duplicate or conflicting entries for the same instrument and direction as invalid (`unavailable`). A client MUST replace its local price book when it explicitly retrieves a new complete snapshot.
 
@@ -185,8 +185,8 @@ A fair two-way market depends on continuous two-sided quoting around a coherent 
 Accordingly, both directions (`quantity.value > 0` ask and `quantity.value < 0` bid) of an instrument share one effective market state governed by the **worse side**, ordered from best to worst as `open` < `closed` < `unavailable` (where `expired`, missing, malformed, inverted/crossed `bid > ask`, or disconnected quotes are `unavailable`):
 
 - **`open`**: Both directions for the instrument have `status: "open"`, valid positive `unit_price`, non-expired `expires_at`, and a non-inverted spread (`bid <= ask`).
-- **`closed`**: Neither direction is `unavailable`, and at least one direction has `status: "closed"` (`(open, closed)`, `(closed, open)`, or `(closed, closed)`). Both sides MUST be treated as `closed` (trading halted while the connection remains live).
-- **`unavailable`**: Either direction is `expired` (explicitly or by `expires_at`), missing, malformed, crossed (`bid > ask`), or disconnected. Both sides MUST be treated as `unavailable`.
+- **`closed`**: Neither direction is `unavailable`, and at least one direction has `status: "closed"` (`(open, closed)`, `(closed, open)`, or `(closed, closed)`). Both sides MUST be treated as `closed` (trading halted while the connection remains live). Any numeric `unit_price` carried on a `closed` market is strictly indicative and MUST NOT be traded against; indicative two-sided prices may only be surfaced to viewers when both directions carry valid positive `unit_price` and `bid <= ask`.
+- **`unavailable`**: Either direction is `expired` (explicitly or by `expires_at`), missing, malformed (e.g., `unit_price <= 0`), crossed (`bid > ask` when both sides carry numeric prices), or disconnected. Both sides MUST be treated as `unavailable`.
 
 Providers SHOULD transition both directions of an instrument symmetrically when halting or invalidating trading rather than leaving one direction `open`. Even when a provider emits an asymmetric state (for example during sequential per-direction SSE updates or partial upstream halts), clients MUST enforce the worse-side effective state across both sides and MUST NOT display or trade against a one-sided `open` quote.
 
