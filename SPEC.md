@@ -430,7 +430,8 @@ Minimum status and code mapping:
 | 501  | `not_implemented`         | Endpoint or requested capability is not implemented              |
 | 409  | `quote_mismatch`          | Quote is stale or differs from the executable quote              |
 | 409  | `idempotency_conflict`    | Same idempotency key used with a different request               |
-| 422  | `business_rule`           | Account, instrument, balance, or limit rule rejected the request |
+| 422  | `insufficient_balance`    | Account balance or credit is insufficient for this order         |
+| 422  | `business_rule`           | Account, instrument, or limit rule rejected the request          |
 | 429  | `rate_limited`            | Rate limit exceeded                                              |
 | 503  | `temporarily_unavailable` | Provider cannot safely process the request now                   |
 
